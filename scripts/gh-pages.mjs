@@ -1,0 +1,79 @@
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const OUT = path.join(ROOT, "gh-pages-dist");
+const PAGE_URL = "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/wasmdroid-page.zip";
+const PAGE_SHA = "6daa8e78ab22555c44db313e0c12d55e1583e4ff0b9abcc0e6a0c3dc9d743460";
+const ZIP = "/tmp/wasmdroid-page.zip";
+const sha = (f) => createHash("sha256").update(readFileSync(f)).digest("hex");
+if (!existsSync(ZIP) || sha(ZIP) !== PAGE_SHA) {
+  console.log("downloading page zip");
+  execSync(`curl -L -o ${ZIP} ${PAGE_URL}`, { stdio: "inherit" });
+}
+if (sha(ZIP) !== PAGE_SHA) throw new Error("page zip SHA mismatch");
+execSync(`rm -rf ${OUT} && mkdir -p ${OUT} && unzip -o -q ${ZIP} -d ${OUT}`, { stdio: "inherit" });
+const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(html|js|css|json)$/.test(e.name)) { let t = readFileSync(f, "utf8"); const before = t; t = t.replaceAll('"/assets/', '"/wasmdroid/assets/').replaceAll("'/assets/", "'/wasmdroid/assets/").replaceAll('"/_android/', '"/wasmdroid/_android/').replaceAll('"/lineage/', '"/wasmdroid/lineage/').replaceAll('"/releases.json"', '"/wasmdroid/releases.json"').replaceAll('"/legal.html"', '"/wasmdroid/legal.html"').replaceAll('"/licenses.md"', '"/wasmdroid/licenses.md"').replaceAll('"/files/distros/', '"/wasmdroid/files/distros/'); if (t !== before) writeFileSync(f, t); } } };
+walk(OUT);
+const idx = path.join(OUT, "index.html");
+let html = readFileSync(idx, "utf8");
+if (!html.includes("coi-serviceworker.js")) {
+  html = html.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n<script src="/wasmdroid/coi-serviceworker.js"></script>');
+  writeFileSync(idx, html);
+}
+const worker = `// wasmdroid on GH Pages: COOP/COEP via service worker + large-file proxy to upstream release.
+const COOP = "same-origin";
+const COEP = "require-corp";
+const RELEASE = "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/";
+const PROXY = {
+  "/wasmdroid/lineage/v6/1080/light/home.kwsnap.gz": RELEASE + "set-1080-4cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light/data.kwsparse.gz": RELEASE + "set-1080-4cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/home.kwsnap.gz": RELEASE + "set-1080-8cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/data.kwsparse.gz": RELEASE + "set-1080-8cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light/home.kwsnap.gz": RELEASE + "set-1440-4cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light/data.kwsparse.gz": RELEASE + "set-1440-4cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/home.kwsnap.gz": RELEASE + "set-1440-8cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": RELEASE + "set-1440-8cpus-data.kwsparse.gz",
+};
+if (typeof window !== "undefined") {
+  if (!window.crossOriginIsolated && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/wasmdroid/coi-serviceworker.js", { scope: "/wasmdroid/" }).then(() => location.reload());
+  }
+} else {
+  self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
+  self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+  self.addEventListener("fetch", (e) => {
+    const url = new URL(e.request.url);
+    if (url.origin !== self.location.origin) return;
+    if (!url.pathname.startsWith("/wasmdroid/")) return;
+    let target = PROXY[url.pathname];
+    if (!target && url.pathname.startsWith("/wasmdroid/files/distros/")) {
+      const name = url.pathname.split("/").pop();
+      target = RELEASE + (name === "android.erofs" ? "android-25b3694716302df8.erofs" : name);
+    }
+    if (target) {
+      e.respondWith((async () => {
+        const res = await fetch(target, { headers: e.request.headers, mode: "cors", credentials: "omit", redirect: "follow" });
+        const h = new Headers(res.headers);
+        h.set("Cross-Origin-Resource-Policy", "cross-origin");
+        h.set("Cross-Origin-Embedder-Policy", COEP);
+        h.set("Cross-Origin-Opener-Policy", COOP);
+        return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+      })());
+      return;
+    }
+    e.respondWith((async () => {
+      const res = await fetch(e.request);
+      const h = new Headers(res.headers);
+      h.set("Cross-Origin-Embedder-Policy", COEP);
+      h.set("Cross-Origin-Opener-Policy", COOP);
+      h.set("Cross-Origin-Resource-Policy", "same-origin");
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    })());
+  });
+}
+`;
+writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker);
+writeFileSync(path.join(OUT, ".nojekyll"), "");
+console.log("built gh-pages-dist");

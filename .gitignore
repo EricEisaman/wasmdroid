@@ -9,3 +9,4 @@ image/
 set/
 # local/run.mjs's downloads
 local-data/
+gh-pages-dist/
