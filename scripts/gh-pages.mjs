@@ -100,4 +100,5 @@ if (typeof window !== "undefined") {
 `;
 writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker);
 writeFileSync(path.join(OUT, ".nojekyll"), "");
+writeFileSync(path.join(OUT, "_headers"), "/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  Cross-Origin-Resource-Policy: same-origin\n");
 console.log("built gh-pages-dist");
