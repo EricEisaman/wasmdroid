@@ -45,14 +45,14 @@ const RELEASE = "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0
 const CF_PROXY = "https://wasmdroid.pages.dev";
 const IS_ROOT = ___IS_ROOT___;
 const PROXY = {
-  "/wasmdroid/lineage/v6/1080/light/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1080/light/home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1080/light/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1080/light/data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1080/light-8/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1080/light-8/home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1080/light-8/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1080/light-8/data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1440/light/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1440/light/home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1440/light/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1440/light/data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1440/light-8/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1440/light-8/home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1440/light-8/data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1080/light/home.kwsnap.gz": RELEASE + "set-1080-4cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light/data.kwsparse.gz": RELEASE + "set-1080-4cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/home.kwsnap.gz": RELEASE + "set-1080-8cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/data.kwsparse.gz": RELEASE + "set-1080-8cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light/home.kwsnap.gz": RELEASE + "set-1440-4cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light/data.kwsparse.gz": RELEASE + "set-1440-4cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/home.kwsnap.gz": RELEASE + "set-1440-8cpus-home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": RELEASE + "set-1440-8cpus-data.kwsparse.gz",
 };
 if (typeof window !== "undefined") {
   if ("serviceWorker" in navigator) {
@@ -70,7 +70,7 @@ if (typeof window !== "undefined") {
     }
     if (url.origin !== self.location.origin) return;
     if (!url.pathname.startsWith("/wasmdroid/")) return;
-    if (IS_ROOT && (url.pathname.startsWith("/lineage/") || url.pathname.startsWith("/files/"))) return;
+    if (IS_ROOT && url.pathname.startsWith("/files/")) return;
     let target = PROXY[url.pathname];
     if (!target && url.pathname.startsWith("/wasmdroid/files/distros/")) {
       const name = url.pathname.split("/").pop();
@@ -78,12 +78,14 @@ if (typeof window !== "undefined") {
     }
     if (target) {
       e.respondWith((async () => {
-        const res = await fetch(target, { headers: e.request.headers, mode: "cors", credentials: "omit", redirect: "follow" });
+        const res = await fetch(target, { headers: e.request.headers, mode: "no-cors", credentials: "omit", redirect: "follow" });
         const h = new Headers(res.headers);
+        h.set("Access-Control-Allow-Origin", "*");
+        h.set("Access-Control-Expose-Headers", "Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
         h.set("Cross-Origin-Resource-Policy", "cross-origin");
         h.set("Cross-Origin-Embedder-Policy", COEP);
         h.set("Cross-Origin-Opener-Policy", COOP);
-        return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+        return new Response(res.body, { status: res.type === "opaque" ? 200 : res.status, statusText: res.statusText, headers: h });
       })());
       return;
     }
@@ -99,7 +101,7 @@ if (typeof window !== "undefined") {
       h.set("Cross-Origin-Embedder-Policy", COEP);
       h.set("Cross-Origin-Opener-Policy", COOP);
       h.set("Cross-Origin-Resource-Policy", "same-origin");
-      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+      return new Response(res.body, { status: res.type === "opaque" ? 200 : res.status, statusText: res.statusText, headers: h });
     })());
   });
 }
