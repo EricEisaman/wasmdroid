@@ -20,7 +20,8 @@ export async function onRequest(context) {
   h.set("Access-Control-Allow-Methods", "GET, OPTIONS");
   h.set("Cross-Origin-Resource-Policy", "cross-origin");
   h.set("Cross-Origin-Embedder-Policy", "require-corp");
-  h.set("Cache-Control", "public, max-age=86400");
+  h.set("Cache-Control", "public, max-age=86400, no-transform");
+  h.set("Content-Encoding", "identity");
   if (!h.has("Accept-Ranges")) h.set("Accept-Ranges", "bytes");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
