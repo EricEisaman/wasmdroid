@@ -78,14 +78,15 @@ if (typeof window !== "undefined") {
     }
     if (target) {
       e.respondWith((async () => {
-        const res = await fetch(target, { headers: e.request.headers, mode: "no-cors", credentials: "omit", redirect: "follow" });
+        const isDistro = url.pathname.includes("/files/distros/");
+        const res = await fetch(target, { headers: e.request.headers, mode: isDistro ? "cors" : "no-cors", credentials: "omit", redirect: "follow" });
         const h = new Headers(res.headers);
         h.set("Access-Control-Allow-Origin", "*");
         h.set("Access-Control-Expose-Headers", "Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
         h.set("Cross-Origin-Resource-Policy", "cross-origin");
         h.set("Cross-Origin-Embedder-Policy", COEP);
         h.set("Cross-Origin-Opener-Policy", COOP);
-        return new Response(res.body, { status: res.type === "opaque" ? 200 : res.status, statusText: res.statusText, headers: h });
+        return new Response(res.body, { status: isDistro ? res.status : (res.type === "opaque" ? 200 : res.status), statusText: res.statusText, headers: h });
       })());
       return;
     }
