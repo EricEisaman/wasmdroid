@@ -79,7 +79,10 @@ if (typeof window !== "undefined") {
     if (target) {
       e.respondWith((async () => {
         const isDistro = url.pathname.includes("/files/distros/");
-        const res = await fetch(target, { headers: e.request.headers, mode: isDistro ? "cors" : "no-cors", credentials: "omit", redirect: "follow" });
+        const headers = new Headers();
+        const range = e.request.headers.get("Range");
+        if (range) headers.set("Range", range);
+        const res = await fetch(target, { headers, mode: isDistro ? "cors" : "no-cors", credentials: "omit", redirect: "follow" });
         const h = new Headers(res.headers);
         h.set("Access-Control-Allow-Origin", "*");
         h.set("Access-Control-Expose-Headers", "Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
