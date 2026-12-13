@@ -8,6 +8,7 @@ export async function onRequest(context) {
   const res = await fetch(`https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/${file}`, { redirect: "follow", headers: range ? { Range: range } : {}, cf: range ? { cacheEverything: false } : { cacheEverything: true, cacheTtl: 86400 } });
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
+  h.set("Access-Control-Expose-Headers", "x-wasmdroid, Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
   h.set("x-wasmdroid", "1");
   h.set("Access-Control-Allow-Methods", "GET, OPTIONS");
   h.set("Cross-Origin-Resource-Policy", "cross-origin");

@@ -86,7 +86,8 @@ if (typeof window !== "undefined") {
         const res = await fetch(target, { headers, mode: "cors", credentials: "omit", redirect: "follow" });
         const h = new Headers(res.headers);
         h.set("Access-Control-Allow-Origin", "*");
-        h.set("Access-Control-Expose-Headers", "Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
+        h.set("x-wasmdroid", "1");
+        h.set("Access-Control-Expose-Headers", "x-wasmdroid, Content-Range, ETag, Last-Modified, Accept-Ranges, Content-Type, Content-Length");
         h.set("Cross-Origin-Resource-Policy", "cross-origin");
         h.set("Cross-Origin-Embedder-Policy", COEP);
         h.set("Cross-Origin-Opener-Policy", COOP);
