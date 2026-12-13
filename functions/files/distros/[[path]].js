@@ -5,7 +5,7 @@ export async function onRequest(context) {
   if (context.request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "*", "Access-Control-Max-Age": "86400" } });
   const file = name === "android.erofs" ? "android-25b3694716302df8.erofs" : name;
   const range = context.request.headers.get("Range");
-  const res = await fetch(`https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/${file}`, { redirect: "follow", headers: range ? { Range: range } : {}, cf: { cacheEverything: true, cacheTtl: 86400 } });
+  const res = await fetch(`https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/${file}`, { redirect: "follow", headers: range ? { Range: range } : {}, cf: range ? { cacheEverything: false } : { cacheEverything: true, cacheTtl: 86400 } });
   const h = new Headers(res.headers);
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET, OPTIONS");
