@@ -53,8 +53,8 @@ const PROXY = {
   "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": RELEASE + "set-1440-8cpus-data.kwsparse.gz",
 };
 if (typeof window !== "undefined") {
-  if (!window.crossOriginIsolated && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/wasmdroid/coi-serviceworker.js", { scope: "/wasmdroid/" }).then(() => navigator.serviceWorker.ready.then(() => { if (!sessionStorage.getItem("coi-reloaded")) { sessionStorage.setItem("coi-reloaded", "1"); location.reload(); } }));
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/wasmdroid/coi-serviceworker.js", { scope: "/wasmdroid/" }).then(() => navigator.serviceWorker.ready.then(() => { if (!window.crossOriginIsolated && !sessionStorage.getItem("coi-reloaded")) { sessionStorage.setItem("coi-reloaded", "1"); location.reload(); } }));
   }
 } else {
   self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
