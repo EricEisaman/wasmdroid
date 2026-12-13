@@ -42,15 +42,17 @@ const worker = `// wasmdroid on GH Pages: COOP/COEP via service worker + large-f
 const COOP = "same-origin";
 const COEP = "require-corp";
 const RELEASE = "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/";
+const CF_PROXY = "https://wasmdroid.pages.dev";
+const IS_ROOT = ___IS_ROOT___;
 const PROXY = {
-  "/wasmdroid/lineage/v6/1080/light/home.kwsnap.gz": RELEASE + "set-1080-4cpus-home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1080/light/data.kwsparse.gz": RELEASE + "set-1080-4cpus-data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1080/light-8/home.kwsnap.gz": RELEASE + "set-1080-8cpus-home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1080/light-8/data.kwsparse.gz": RELEASE + "set-1080-8cpus-data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1440/light/home.kwsnap.gz": RELEASE + "set-1440-4cpus-home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1440/light/data.kwsparse.gz": RELEASE + "set-1440-4cpus-data.kwsparse.gz",
-  "/wasmdroid/lineage/v6/1440/light-8/home.kwsnap.gz": RELEASE + "set-1440-8cpus-home.kwsnap.gz",
-  "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": RELEASE + "set-1440-8cpus-data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1080/light/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1080/light/home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1080/light/data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1080/light-8/home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1080/light-8/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1080/light-8/data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1440/light/home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1440/light/data.kwsparse.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/home.kwsnap.gz": CF_PROXY + "/lineage/v6/1440/light-8/home.kwsnap.gz",
+  "/wasmdroid/lineage/v6/1440/light-8/data.kwsparse.gz": CF_PROXY + "/lineage/v6/1440/light-8/data.kwsparse.gz",
 };
 if (typeof window !== "undefined") {
   if ("serviceWorker" in navigator) {
@@ -68,10 +70,11 @@ if (typeof window !== "undefined") {
     }
     if (url.origin !== self.location.origin) return;
     if (!url.pathname.startsWith("/wasmdroid/")) return;
+    if (IS_ROOT && (url.pathname.startsWith("/lineage/") || url.pathname.startsWith("/files/"))) return;
     let target = PROXY[url.pathname];
     if (!target && url.pathname.startsWith("/wasmdroid/files/distros/")) {
       const name = url.pathname.split("/").pop();
-      target = RELEASE + (name === "android.erofs" ? "android-25b3694716302df8.erofs" : name);
+      target = CF_PROXY + "/files/distros/" + name;
     }
     if (target) {
       e.respondWith((async () => {
@@ -101,7 +104,7 @@ if (typeof window !== "undefined") {
   });
 }
 `;
-writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker.replaceAll("/wasmdroid/", BASE));
+writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker.replaceAll("/wasmdroid/", BASE).replaceAll("___IS_ROOT___", BASE === "/" ? "true" : "false"));
 writeFileSync(path.join(OUT, ".nojekyll"), "");
 writeFileSync(path.join(OUT, "_headers"), "/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  Cross-Origin-Resource-Policy: same-origin\n");
 console.log("built gh-pages-dist");
