@@ -20,6 +20,7 @@ const reps = [
   ["/lineage/", "/wasmdroid/lineage/"],
   ["/files/distros/", "/wasmdroid/files/distros/"],
   ["/files/", "/wasmdroid/files/"],
+  ["/session", "/wasmdroid/session"],
   ["/releases.json", "/wasmdroid/releases.json"],
   ["/legal.html", "/wasmdroid/legal.html"],
   ["/licenses.md", "/wasmdroid/licenses.md"],
@@ -58,6 +59,10 @@ if (typeof window !== "undefined") {
   self.addEventListener("fetch", (e) => {
     if (e.request.cache === "only-if-cached" && e.request.mode !== "same-origin") return;
     const url = new URL(e.request.url);
+    if (e.request.method === "POST" && (url.pathname === "/wasmdroid/session" || url.pathname === "/session")) {
+      e.respondWith(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json", "x-wasmdroid": "1" } }));
+      return;
+    }
     if (url.origin !== self.location.origin) return;
     if (!url.pathname.startsWith("/wasmdroid/")) return;
     let target = PROXY[url.pathname];
