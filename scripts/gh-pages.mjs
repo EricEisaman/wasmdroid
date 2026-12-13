@@ -24,7 +24,7 @@ const reps = [
   ["/legal.html", "/wasmdroid/legal.html"],
   ["/licenses.md", "/wasmdroid/licenses.md"],
 ];
-const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(html|js|css|json)$/.test(e.name)) { let t = readFileSync(f, "utf8"); const before = t; for (const [from, to] of reps) { for (const q of ['"', "'", "`"]) { t = t.replaceAll(q + from, q + to); } } if (t !== before) writeFileSync(f, t); } } };
+const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(html|js|css|json)$/.test(e.name)) { let t = readFileSync(f, "utf8"); const before = t; for (const [from, to] of reps) { for (const q of ['"', "'", "`", "(", ",", " ", ":", "="]) { t = t.replaceAll(q + from, q + to); } } if (t !== before) writeFileSync(f, t); } } };
 walk(OUT);
 const idx = path.join(OUT, "index.html");
 let html = readFileSync(idx, "utf8");
@@ -50,12 +50,13 @@ const PROXY = {
 };
 if (typeof window !== "undefined") {
   if (!window.crossOriginIsolated && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/wasmdroid/coi-serviceworker.js", { scope: "/wasmdroid/" }).then(() => location.reload());
+    navigator.serviceWorker.register("/wasmdroid/coi-serviceworker.js", { scope: "/wasmdroid/" }).then(() => navigator.serviceWorker.ready.then(() => { if (!sessionStorage.getItem("coi-reloaded")) { sessionStorage.setItem("coi-reloaded", "1"); location.reload(); } }));
   }
 } else {
   self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
   self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
   self.addEventListener("fetch", (e) => {
+    if (e.request.cache === "only-if-cached" && e.request.mode !== "same-origin") return;
     const url = new URL(e.request.url);
     if (url.origin !== self.location.origin) return;
     if (!url.pathname.startsWith("/wasmdroid/")) return;
@@ -76,7 +77,13 @@ if (typeof window !== "undefined") {
       return;
     }
     e.respondWith((async () => {
-      const res = await fetch(e.request);
+      let res;
+      try {
+        const req = new Request(e.request.url, { method: e.request.method, headers: e.request.headers, mode: "same-origin", credentials: e.request.credentials, redirect: "follow" });
+        res = await fetch(req);
+      } catch (err) {
+        res = await fetch(e.request.url);
+      }
       const h = new Headers(res.headers);
       h.set("Cross-Origin-Embedder-Policy", COEP);
       h.set("Cross-Origin-Opener-Policy", COOP);
