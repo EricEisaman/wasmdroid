@@ -4,6 +4,7 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const OUT = path.join(ROOT, "gh-pages-dist");
+const BASE = (() => { let b = process.env.BASE || "/wasmdroid/"; if (!b.endsWith("/")) b += "/"; if (!b.startsWith("/")) b = "/" + b; return b; })();
 const PAGE_URL = "https://github.com/Aditya1404Sal/wasmdroid/releases/download/v0.0.1/wasmdroid-page.zip";
 const PAGE_SHA = "6daa8e78ab22555c44db313e0c12d55e1583e4ff0b9abcc0e6a0c3dc9d743460";
 const ZIP = "/tmp/wasmdroid-page.zip";
@@ -14,26 +15,28 @@ if (!existsSync(ZIP) || sha(ZIP) !== PAGE_SHA) {
 }
 if (sha(ZIP) !== PAGE_SHA) throw new Error("page zip SHA mismatch");
 execSync(`rm -rf ${OUT} && mkdir -p ${OUT} && unzip -o -q ${ZIP} -d ${OUT}`, { stdio: "inherit" });
-const reps = [
-  ["/assets/", "/wasmdroid/assets/"],
-  ["/_android/", "/wasmdroid/_android/"],
-  ["/lineage/", "/wasmdroid/lineage/"],
-  ["/files/distros/", "/wasmdroid/files/distros/"],
-  ["/files/", "/wasmdroid/files/"],
-  ["/session", "/wasmdroid/session"],
-  ["/releases.json", "/wasmdroid/releases.json"],
-  ["/legal.html", "/wasmdroid/legal.html"],
-  ["/licenses.md", "/wasmdroid/licenses.md"],
+const reps = BASE === "/" ? [] : [
+  ["/assets/", BASE + "assets/"],
+  ["/_android/", BASE + "_android/"],
+  ["/lineage/", BASE + "lineage/"],
+  ["/files/distros/", BASE + "files/distros/"],
+  ["/files/", BASE + "files/"],
+  ["/session", BASE + "session"],
+  ["/releases.json", BASE + "releases.json"],
+  ["/legal.html", BASE + "legal.html"],
+  ["/licenses.md", BASE + "licenses.md"],
 ];
-const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(html|js|css|json)$/.test(e.name)) { let t = readFileSync(f, "utf8"); const before = t; for (const [from, to] of reps) { for (const q of ['"', "'", "`", "(", ",", " ", ":", "="]) { t = t.replaceAll(q + from, q + to); } } if (t !== before) writeFileSync(f, t); } } };
+const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else if (/\.(html|js|css|json)$/.test(e.name)) { let t = readFileSync(f, "utf8"); const before = t; for (const [from, to] of reps) { for (const q of ['"', "'", "`", "(", ",", " ", ":", "="]) { t = t.replaceAll(q + from, q + to); } } t = t.replaceAll('function bt(e,t,n){return e&&!/Android/i.test(t)&&!n}', 'function bt(e,t,n){return !1}');
+    t = t.replaceAll('wasmdroid does not run on iPhone or iPad yet. Open wasmdroid.dev on a computer, or in Chrome on an Android phone.', 'wasmdroid is starting on this device.');
+    if (t !== before) writeFileSync(f, t); } } };
 walk(OUT);
 const idx = path.join(OUT, "index.html");
 let html = readFileSync(idx, "utf8");
 if (!html.includes("coi-serviceworker.js")) {
-  html = html.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n<script src="/wasmdroid/coi-serviceworker.js"></script>');
+  html = html.replace('<meta charset="UTF-8" />', '<meta charset="UTF-8" />\n<script src="' + BASE + 'coi-serviceworker.js"></script>');
   writeFileSync(idx, html);
 }
-const releases = [{ id: "v0.0.1", path: "/wasmdroid/", date: "2026-12-11", build: { kernel: "5dd79a65f14c", image: "01e0208bc155720ff9e49173c8d628f0bef78cb06b5598c18a61a7cec1a8aa33", virgl: "342659d8d7e5e0c79a2f0069b5198104097324d8f2a1714c65608fa96a05dc8c", glue: "30e0893d8a9012f9a24b687ed041dc3e3649f54d620ca45b057aa238563f778a" }, changes: ["Android 17 on GitHub Pages"] }];
+const releases = [{ id: "v0.0.1", path: BASE, date: "2026-12-11", build: { kernel: "5dd79a65f14c", image: "01e0208bc155720ff9e49173c8d628f0bef78cb06b5598c18a61a7cec1a8aa33", virgl: "342659d8d7e5e0c79a2f0069b5198104097324d8f2a1714c65608fa96a05dc8c", glue: "30e0893d8a9012f9a24b687ed041dc3e3649f54d620ca45b057aa238563f778a" }, changes: ["Android 17 on GitHub Pages"] }];
 writeFileSync(path.join(OUT, "releases.json"), JSON.stringify(releases, null, 2));
 const worker = `// wasmdroid on GH Pages: COOP/COEP via service worker + large-file proxy to upstream release.
 const COOP = "same-origin";
@@ -98,7 +101,7 @@ if (typeof window !== "undefined") {
   });
 }
 `;
-writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker);
+writeFileSync(path.join(OUT, "coi-serviceworker.js"), worker.replaceAll("/wasmdroid/", BASE));
 writeFileSync(path.join(OUT, ".nojekyll"), "");
 writeFileSync(path.join(OUT, "_headers"), "/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  Cross-Origin-Resource-Policy: same-origin\n");
 console.log("built gh-pages-dist");
