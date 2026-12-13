@@ -71,6 +71,7 @@ if (typeof window !== "undefined") {
     if (url.origin !== self.location.origin) return;
     if (!url.pathname.startsWith("/wasmdroid/")) return;
     if (IS_ROOT && url.pathname.startsWith("/files/")) return;
+    if (IS_ROOT && url.pathname.startsWith("/lineage/")) return;
     let target = PROXY[url.pathname];
     if (!target && url.pathname.startsWith("/wasmdroid/files/distros/")) {
       const name = url.pathname.split("/").pop();
