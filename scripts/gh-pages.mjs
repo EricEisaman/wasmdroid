@@ -19,6 +19,7 @@ const reps = [
   ["/_android/", "/wasmdroid/_android/"],
   ["/lineage/", "/wasmdroid/lineage/"],
   ["/files/distros/", "/wasmdroid/files/distros/"],
+  ["/files/", "/wasmdroid/files/"],
   ["/releases.json", "/wasmdroid/releases.json"],
   ["/legal.html", "/wasmdroid/legal.html"],
   ["/licenses.md", "/wasmdroid/licenses.md"],
